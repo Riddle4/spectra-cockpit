@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Domain {
+  ANNIVERSAIRE
+  STAGE
+  COURS
+}
+
+enum OfferStatus {
+  ACTIVE
+  INACTIVE
+  UNKNOWN
+}
+
+model Competitor {
+  id        String   @id @default(cuid())
+  name      String
+  website   String?
+  address   String?
+  region    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  offers Offer[]
+}
+
+model Offer {
+  id            String       @id @default(cuid())
+  competitorId  String
+  domain        Domain
+  title         String?
+  description   String?
+  price         Float?
+  currency      String?      // CHF
+  duration      String?      // ex: 1h30
+  ageMin        Int?
+  ageMax        Int?
+  location      String?      // domicile / salle / extérieur
+  schedule      String?      // mercredi, vacances, etc.
+  groupSize     Int?
+  status        OfferStatus  @default(UNKNOWN)
+  sourceUrl     String?
+  confidence    Float?       // 0 → 1
+  detectedAt    DateTime     @default(now())
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  competitor Competitor @relation(fields: [competitorId], references: [id])
+  history    OfferHistory[]
+}
+
+model OfferHistory {
+  id        String   @id @default(cuid())
+  offerId   String
+  price     Float?
+  status    OfferStatus
+  capturedAt DateTime @default(now())
+
+  offer Offer @relation(fields: [offerId], references: [id])
+}
+
+model MyOffer {
+  id          String   @id @default(cuid())
+  domain      Domain
+  title       String
+  description String?
+  price       Float?
+  duration    String?
+  schedule    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model MarketScan {
+  id        String   @id @default(cuid())
+  domain    Domain
+  region    String
+  startedAt DateTime @default(now())
+  finishedAt DateTime?
+  status    String   // RUNNING / DONE / ERROR
+
+  extractedData ExtractedData[]
+}
+
+model ExtractedData {
+  id            String   @id @default(cuid())
+  marketScanId  String
+  competitor    String
+  domain        Domain
+  rawContent    String
+  parsedData    Json?
+  confidence    Float?
+  sourceUrl     String
+  createdAt     DateTime @default(now())
+
+  marketScan MarketScan @relation(fields: [marketScanId], references: [id])
+}
+
+model Alert {
+  id          String   @id @default(cuid())
+  type        String   // PRICE_DROP, NEW_OFFER, etc.
+  message     String
+  domain      Domain
+  competitor  String?
+  createdAt   DateTime @default(now())
+  isRead      Boolean  @default(false)
+}
